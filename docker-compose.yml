@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: itrustlog_db
+    environment:
+      POSTGRES_DB: itrustlog
+      POSTGRES_USER: itrustlog_user
+      POSTGRES_PASSWORD: itrustlog_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - itrustlog_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U itrustlog_user -d itrustlog"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API
+  api:
+    build:
+      context: ./iTrustLog_Container_api
+      dockerfile: Dockerfile
+    container_name: itrustlog_api
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=itrustlog
+      - DB_USER=itrustlog_user
+      - DB_PASSWORD=itrustlog_password
+      - API_PORT=8000
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./iTrustLog_Container_api:/app
+      - /app/node_modules
+    networks:
+      - itrustlog_network
+    restart: unless-stopped
+
+  # Frontend
+  fe:
+    build:
+      context: ./iTrustLog_Container_fe
+      dockerfile: Dockerfile
+    container_name: itrustlog_fe
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - REACT_APP_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - api
+    volumes:
+      - ./iTrustLog_Container_fe:/app
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - itrustlog_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  itrustlog_network:
+    driver: bridge
+
