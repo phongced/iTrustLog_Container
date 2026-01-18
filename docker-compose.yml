@@ -1,25 +1,24 @@
-version: '3.8'
-
 services:
-  # PostgreSQL Database
-  db:
-    image: postgres:15-alpine
-    container_name: itrustlog_db
-    environment:
-      POSTGRES_DB: itrustlog
-      POSTGRES_USER: itrustlog_user
-      POSTGRES_PASSWORD: itrustlog_password
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - itrustlog_network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U itrustlog_user -d itrustlog"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+  # PostgreSQL Database (đã tắt vì dùng database bên ngoài)
+  # Nếu muốn dùng Docker container cho database, uncomment phần dưới
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: itrustlog_db
+  #   environment:
+  #     POSTGRES_DB: itrustlog_container
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: your_password
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - itrustlog_network
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres -d itrustlog_container"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
 
   # Backend API
   api:
@@ -31,15 +30,15 @@ services:
       - "8000:8000"
     environment:
       - NODE_ENV=production
-      - DB_HOST=db
+      - DB_HOST=host.docker.internal
       - DB_PORT=5432
-      - DB_NAME=itrustlog
-      - DB_USER=itrustlog_user
-      - DB_PASSWORD=itrustlog_password
+      - DB_NAME=itrustlog_container
+      - DB_USER=postgres
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-123456}
       - API_PORT=8000
-    depends_on:
-      db:
-        condition: service_healthy
+    # depends_on:
+    #   db:
+    #     condition: service_healthy
     volumes:
       - ./iTrustLog_Container_api:/app
       - /app/node_modules
